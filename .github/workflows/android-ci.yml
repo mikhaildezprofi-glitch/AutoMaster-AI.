@@ -1,0 +1,64 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect repository
+    runs-on: ubuntu-latest
+    outputs:
+      android_project: ${{ steps.detect.outputs.android_project }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect Android Gradle project
+        id: detect
+        shell: bash
+        run: |
+          if [[ -f gradlew && -f settings.gradle || -f gradlew && -f settings.gradle.kts ]]; then
+            echo "android_project=true" >> "$GITHUB_OUTPUT"
+            echo "Android Gradle project detected."
+          else
+            echo "android_project=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Source project is not present yet. APK build is intentionally skipped."
+          fi
+
+  build-debug:
+    name: Build Debug APK
+    needs: inspect
+    if: needs.inspect.outputs.android_project == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMasterAI-debug
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
+          retention-days: 14
