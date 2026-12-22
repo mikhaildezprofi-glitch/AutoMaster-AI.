@@ -1,0 +1,14 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing material: never commit private keys or credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
