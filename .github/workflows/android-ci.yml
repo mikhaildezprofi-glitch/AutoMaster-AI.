@@ -19,16 +19,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Detect Android Gradle project
+      - name: Detect complete Android source
         id: detect
         shell: bash
         run: |
-          if [[ -f gradlew && -f settings.gradle || -f gradlew && -f settings.gradle.kts ]]; then
+          if [[ -f settings.gradle && -f build.gradle && -f app/build.gradle && -f app/src/main/assets/index.html && -f app/src/main/java/com/automaster/ai/MainActivity.java ]]; then
             echo "android_project=true" >> "$GITHUB_OUTPUT"
-            echo "Android Gradle project detected."
+            echo "Complete Android source detected."
           else
             echo "android_project=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Source project is not present yet. APK build is intentionally skipped."
+            echo "::notice::Android project scaffold is present, but one or more required source files are still missing. APK build is skipped."
           fi
 
   build-debug:
@@ -46,14 +46,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
       - name: Build Debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
